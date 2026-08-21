@@ -1,0 +1,93 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const source = fs.readFileSync(new URL('../data/officials-data.js', import.meta.url), 'utf8');
+const context = { window: {} };
+vm.createContext(context);
+vm.runInContext(source, context, { filename: 'officials-data.js' });
+const data = context.window.OFFICIALS_DATA;
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+assert(data && typeof data === 'object', 'OFFICIALS_DATA 未定义');
+for (const id of ['liangOfficials', 'chenOfficials', 'tianjianGenerals', 'datongGenerals', 'chenGenerals']) {
+  assert(Array.isArray(data.tables?.[id]?.rows), `缺少资料表 ${id}`);
+  assert(data.tables[id].rows.length > 0, `${id} 没有资料行`);
+  const ids = data.tables[id].rows.map((row) => row.id);
+  assert(new Set(ids).size === ids.length, `${id} 存在重复 row.id`);
+}
+
+const knownRowIds = new Set(Object.values(data.tables).flatMap((table) => table.rows.map((row) => row.id)));
+for (const record of [...(data.searchRecords?.officials || []), ...(data.searchRecords?.generals || [])]) {
+  assert(Array.isArray(record.rowIds) && record.rowIds.length > 0, `检索记录没有 rowIds：${record.term}`);
+  for (const rowId of record.rowIds) assert(knownRowIds.has(rowId), `检索记录引用不存在的行：${record.term} → ${rowId}`);
+}
+
+assert((data.searchRecords?.officials || []).length > 0, '缺少官职检索索引');
+assert((data.searchRecords?.generals || []).length > 0, '缺少将军号检索索引');
+assert((data.regaliaRules || []).length > 0, '缺少舆服资料');
+assert((data.institutionRules || []).length > 0, '缺少其它制度资料');
+
+const directSearchText = JSON.stringify(data.searchRecords);
+for (const term of ['侍中', '征东']) {
+  assert(directSearchText.includes(term), `检索索引缺少示例：${term}`);
+}
+
+const componentText = JSON.stringify(data.aliases?.components || {});
+for (const term of ['安成王', '西昌侯', '长史']) {
+  assert(componentText.includes(term), `组件换算缺少：${term}`);
+}
+
+assert(data.institutionRules.some((rule) => /門下省置侍中|门下省置侍中/.test(rule.text)), '侍中员额、职掌原文缺失');
+assert(data.regaliaRules.some((rule) => /武冠|進賢冠|进贤冠/.test(rule.text)), '舆服规则未见冠服原文');
+
+function rankGroupCount(tableId, scope) {
+  const rows = data.tables[tableId].rows.filter((row) => scope === 'foreign' ? row.scope === scope : row.scope !== 'foreign');
+  return new Set(rows.map((row) => `${row.rankLabel}|${row.scope || ''}`)).size;
+}
+
+const tianjianMainGroups = rankGroupCount('tianjianGenerals', 'main');
+const datongMainGroups = rankGroupCount('datongGenerals', 'main');
+assert(tianjianMainGroups >= 32, `天监七年应至少有 24+8 个班级分组，实得 ${tianjianMainGroups}`);
+assert(datongMainGroups >= 34, `大通三年应至少有 28+6 个班级分组，实得 ${datongMainGroups}`);
+
+const tianjianUniqueNames = new Set(data.tables.tianjianGenerals.rows.map((row) => row.name)).size;
+const datongUniqueNames = new Set(data.tables.datongGenerals.rows.map((row) => row.name)).size;
+assert(tianjianUniqueNames === 265, `天监七年唯一军号应为265，实得 ${tianjianUniqueNames}`);
+assert(datongUniqueNames === 366, `大通三年唯一军号应为366，实得 ${datongUniqueNames}`);
+
+const shiZhong = data.searchRecords.officials.find((record) => record.term === '侍中');
+assert(shiZhong?.rowIds.some((id) => id.startsWith('liang-official-')), '侍中缺少梁官班行引用');
+assert(shiZhong?.rowIds.some((id) => id.startsWith('chen-official-')), '侍中缺少陈官品行引用');
+const zhengDong = data.searchRecords.generals.find((record) => record.term === '征东');
+for (const prefix of ['tianjian-', 'datong-', 'chen-general-']) {
+  assert(zhengDong?.rowIds.some((id) => id.startsWith(prefix)), `征东缺少 ${prefix} 行引用`);
+}
+const yaMen = data.searchRecords.generals.find((record) => record.term === '牙门');
+assert(yaMen?.rowIds.some((id) => id.startsWith('chen-general-')), '牙门缺少陈九品以下行引用');
+const chenYaMen = data.tables.chenGenerals.rows.find((row) => row.name === '牙门');
+assert(chenYaMen?.scope === 'outside_grades' && chenYaMen.rankNumber === null, '陈牙门应标为九品以下、具体品次不明');
+
+const serialized = JSON.stringify(data);
+assert(!serialized.includes('####'), '资料包含损坏占位符 ####');
+assert(!serialized.includes('TODO'), '资料包含未完成 TODO');
+
+const summary = {
+  schemaVersion: data.schemaVersion,
+  tables: Object.fromEntries(Object.entries(data.tables).map(([id, table]) => [id, table.rows.length])),
+  searchRecords: {
+    officials: data.searchRecords.officials.length,
+    generals: data.searchRecords.generals.length
+  },
+  rules: {
+    regalia: data.regaliaRules.length,
+    institutions: data.institutionRules.length
+  },
+  tianjianMainGroups,
+  datongMainGroups,
+  uniqueGeneralNames: { tianjian: tianjianUniqueNames, datong: datongUniqueNames }
+};
+
+console.log(JSON.stringify(summary, null, 2));

@@ -1,123 +1,34 @@
-# 梁代职官查询换算系统 — 网页版
+# 梁陳官班與將軍班檢索
 
-> 南朝梁官班制查询 + 刺史年表 + **AI 智能识别（DeepSeek）**
+GitHub Pages：<https://yjn-crypto.github.io/liang-officials/>
 
-将微信小程序转换为 GitHub Pages 网页版，通过 Cloudflare Worker 安全代理 DeepSeek API。
+本頁依《隋書·百官上》《隋書·禮儀六》及余江南校訂表格，提供：
 
----
+- 梁官班、陳官品對讀；
+- 天監七年、大通三年梁將軍班與陳將軍班對讀；
+- 官職／將軍號相關的輿服、員額、職掌等制度原文；
+- 別名與複合官名換算（包括安成王長史、西昌侯長史等）；
+- 四張可切換原文表及命中項定位。
 
-## 📂 项目结构
+## 資料與頁面
 
-```
-├── index.html                  # 前端页面（单页应用）
-├── governors.json              # 刺史年表数据
-├── cloudflare-worker/          # DeepSeek API 代理
-│   ├── src/index.js            # Cloudflare Worker 脚本
-│   ├── wrangler.toml           # Worker 配置
-│   └── package.json            # 依赖
-├── .gitignore
-└── README.md
-```
-
-## 🚀 快速部署
-
-### 1. 部署 GitHub Pages
-
-```bash
-# 在 GitHub 新建仓库，然后：
-git init
-git add .
-git commit -m "init"
-git branch -M main
-git remote add origin https://github.com/你的用户名/你的仓库名.git
-git push -u origin main
+```text
+index.html                 頁面結構
+styles.css                 響應式樣式
+app.js                     本地檢索、換算、表格渲染與深鏈
+data/officials-data.js     規範化原文資料與映射規則
 ```
 
-然后在 GitHub 仓库 → **Settings** → **Pages**：
-- Source: **Deploy from a branch**
-- Branch: `main`
-- Folder: `/`
-- 点 **Save**
+頁面不依賴服務端或外部 API，可由 GitHub Pages 直接部署。
 
-### 2. 部署 Cloudflare Worker（AI 功能）
+## 刺史年表
 
-```bash
-# 安装 Wrangler CLI
-npm install -g wrangler
+舊版內置的刺史年表已移除。依使用者提供工作簿重建的 502—556 年蕭梁刺史年表，已遷至：
 
-# 登录 Cloudflare
-npx wrangler login
+<https://yjn-crypto.github.io/western-jin-yearbook/liang-governor-yearbook.html>
 
-# 进入 Worker 目录
-cd cloudflare-worker
+## 校勘原則
 
-# 安装依赖
-npm install
-
-# 部署 Worker
-npx wrangler deploy
-
-# 设置 DeepSeek API Key（重点！）
-npx wrangler secret put DEEPSEEK_API_KEY
-# 然后粘贴你的 DeepSeek API Key，回车确认
-```
-
-### 3. 配置前端
-
-打开 `index.html`，找到开头的 `WORKER_URL` 变量，改成你的 Worker 地址：
-
-```js
-var WORKER_URL = 'https://liang-officials-api.xxxx.workers.dev';
-```
-
-提交并推送：
-
-```bash
-git add index.html
-git commit -m "配置 Worker URL"
-git push
-```
-
----
-
-## 🔒 安全说明
-
-| 内容 | 是否可提交到公开仓库 |
-|------|:-------------------:|
-| `index.html`（前端代码） | ✅ 可以（无 API Key） |
-| `cloudflare-worker/`（代理代码） | ✅ 可以（无 API Key） |
-| **DeepSeek API Key** | ❌ **绝对不要** |
-
-**API Key 存在 Cloudflare Worker 的环境变量中**（通过 `wrangler secret put` 设置），不会出现在任何代码文件里。前端通过 `fetch(WORKER_URL)` 调用 Worker，Worker 再携带 API Key 请求 DeepSeek。
-
----
-
-## 🧩 功能说明
-
-### 官班查询
-- **精确搜索**：直接匹配本地数据库
-- **模糊搜索**：子串匹配 + 组件拆解 + 错别字纠正
-- **🤖 AI 智能查询**：本地查不到时，点击按钮调用 DeepSeek 推理
-
-### 批量识别
-- **开始识别**：本地算法扫描文本中的官职
-- **🤖 AI 补全遗漏官职**：DeepSeek 智能提取并补全
-
-### 刺史年表
-- 交互式表格，点击可查看详情
-- **🤖 AI 解析史料**：从文本中提取刺史任命信息
-
----
-
-## 🛠️ 技术栈
-
-- **前端**：纯 HTML / CSS / JavaScript（无框架依赖）
-- **AI 代理**：Cloudflare Workers
-- **AI 模型**：DeepSeek Chat
-- **部署**：GitHub Pages
-
-## ⚠️ 注意事项
-
-1. Cloudflare Worker 免费版每天有 10 万次请求额度，个人使用完全足够
-2. DeepSeek API 调用会产生费用（极低），请关注 [DeepSeek 官网](https://platform.deepseek.com/) 的用量
-3. 如果不需要 AI 功能，可以不部署 Worker，所有本地功能（精确/模糊搜索）仍然可用
+- 表格保持原文次序；校訂、推定內容另加標記。
+- 大通三年將軍班依論文論證排為二品以上二十八班、位不登二品六班，共三十四班；《隋書》“四十四班”的原文異文仍在說明中保留。
+- 無法由原文直接對應的輿服或其它制度明示“無”，不自動補造。
