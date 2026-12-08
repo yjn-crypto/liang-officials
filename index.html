@@ -3,12 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="依《隋書》與余江南校訂資料查詢梁官班、梁陳官品、將軍班及相關輿服制度。">
+  <meta name="description" content="依《隋書》與余江南校訂資料查詢梁官班、梁陳官品、將軍班，並查《梁書》《陳書》任官人物與原文。">
   <meta name="theme-color" content="#781d1d">
   <title>梁陳官班與將軍班檢索</title>
   <link rel="stylesheet" href="styles.css">
   <script src="data/officials-data.js" defer></script>
   <script src="data/office-passages.js" defer></script>
+  <script src="data/appointments/index.js" defer></script>
+  <script src="appointments.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -20,7 +22,7 @@
         <span class="brand-seal" aria-hidden="true">班</span>
         <span>
           <strong>梁陳官班與將軍班檢索</strong>
-          <small>《隋書》制度資料庫</small>
+          <small>梁陳職官史料</small>
         </span>
       </a>
       <nav class="header-links" aria-label="主要導覽">
@@ -37,7 +39,7 @@
       <div class="hero-copy">
         <p class="eyebrow">梁 · 陳職官制度互證</p>
         <h1 id="pageTitle">一名入檢，諸制並見</h1>
-        <p>輸入官職或將軍號，同時核對梁官班、陳官品、歷次將軍班與《隋書》所載輿服、員額、職掌等制度。</p>
+        <p>查官班、官品與輿服制度，按官職閱覽《梁書》《陳書》所見人物、任官時間及前後官職。</p>
       </div>
 
       <form class="search-panel" id="searchForm" role="search" autocomplete="off">
@@ -56,6 +58,7 @@
           <p id="searchHelp">支持全稱、別名與複合官名；“將軍”二字可省略。</p>
           <div class="examples" aria-label="檢索示例">
             <span>試查：</span>
+            <button type="button" data-query="尚書令">尚書令</button>
             <button type="button" data-query="侍中">侍中</button>
             <button type="button" data-query="安成王長史">安成王長史</button>
             <button type="button" data-query="西昌侯長史">西昌侯長史</button>
@@ -141,13 +144,18 @@
         <article>
           <span class="method-number">三</span>
           <h3>輿服與其它制度</h3>
-          <p>輿服取《隋書·禮儀六》；員額、職掌、銓選及相關沿革取《百官上》。無可直接對應的原文，明示“無”。</p>
+          <p>輿服取《隋書·禮儀六》；員額、職掌、銓選及相關沿革取《百官上》。節引依條文所指官職與朝代編排。</p>
+        </article>
+        <article>
+          <h3>任官史料</h3>
+          <p>《蕭梁十八班官職任官史料彙編》據《梁書》五十六卷、《陳書》三十六卷整理。前代同名官、辭讓、未就與追贈等均保留史文所見。</p>
         </article>
       </div>
       <details class="source-details">
         <summary>來源、標記與檢索規則</summary>
         <div>
-          <p>底本為《隋書》志第二十一《百官上》、志第六《禮儀六》。表內保留原文次序；“校訂”“推定”等非原文明示內容均另行標記，不與原文混排。</p>
+          <p>任官條目的段次依彙編所用電子本。點選出處可另閱維基文庫同卷。前後官引據中「同條」指本條史文，「＊」表示由本傳相應條目補入。相對紀年及上、下文紀年仍依原標記。</p>
+          <p>制度底本為《隋書》志第二十一《百官上》、志第六《禮儀六》。表內保留原文次序；“校訂”“推定”等非原文明示內容均另行標記，不與原文混排。</p>
           <p>梁將軍班的分組與校勘另參余江南<a href="https://zhuanlan.zhihu.com/p/2064669068964132554" rel="external">《試論梁大通三年將軍班的結構》</a>；外國戎號空缺明示“原文未載”，論文推定項另加標籤。</p>
           <p>複合官名延續原站的別名與組件換算規則。例如安成王長史、西昌侯長史會先辨識王侯府國等組件，再分別對梁、陳資料求值。</p>
         </div>

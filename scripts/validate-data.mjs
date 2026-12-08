@@ -83,6 +83,41 @@ assert(yaMen?.rowIds.some((id) => id.startsWith('chen-general-')), '牙门缺少
 const chenYaMen = data.tables.chenGenerals.rows.find((row) => row.name === '牙门');
 assert(chenYaMen?.scope === 'outside_grades' && chenYaMen.rankNumber === null, '陈牙门应标为九品以下、具体品次不明');
 
+const appointmentsDir = new URL('../data/appointments/', import.meta.url);
+const loadAppointmentsFile = file => vm.runInContext(fs.readFileSync(new URL(file, appointmentsDir), 'utf8'), context);
+loadAppointmentsFile('index.js');
+const appointments = context.window.APPOINTMENT_INDEX;
+const files = new Set(Object.values(appointments.units).map(unit => unit.file).filter(Boolean));
+for (const file of files) loadAppointmentsFile(file);
+const evidence = context.window.APPOINTMENT_RECORDS;
+const bookCounts = { 梁: 0, 陈: 0 };
+for (const [id, unit] of Object.entries(appointments.units)) {
+  const people = evidence[id] || [];
+  const records = people.flatMap(person => {
+    assert(person.name && person.records.length, `缺任官人名或引文：${id}`);
+    return person.records;
+  });
+  assert(records.length === unit.count, `任官记录数不符：${id}`);
+  for (const record of records) {
+    assert(record.kind && record.time && record.quote && /^[梁陈]\d+·\d+$/.test(record.cite), `任官引据不全：${id}`);
+    bookCounts[record.cite[0]]++;
+  }
+}
+for (const book of Object.keys(bookCounts)) assert(bookCounts[book] === appointments.bookCounts[book], `${book}书条数不合`);
+const liangPositions = data.tables.liangOfficials.rows.filter(row => /^liang-official-/.test(row.id) && Number(row.id.slice(-3)) <= 205);
+for (const row of liangPositions) {
+  const position = appointments.rows[row.id];
+  assert(position?.units.length && [...position.units, ...position.related].every(id => appointments.units[id]), `任官职目或合检链接缺失：${row.name}`);
+}
+// Check the same office resolver used by the page, including attested negative results.
+vm.runInContext(fs.readFileSync(new URL('../appointments.js', import.meta.url), 'utf8'), context);
+const careers = context.createAppointmentBrowser(data, text => text);
+const byOffice = term => careers.resolve(term, []).direct.flatMap(id => evidence[id] || []);
+assert(careers.resolve('太乐令', []).direct.length === 1 && !byOffice('太乐令').length, '太乐令混入同班材料');
+assert(byOffice('大市令').some(p => p.name === '章华' && p.records.some(r => r.kind === '辞让待考')), '太市令异写或辞授标记缺失');
+assert(byOffice('尚书令').some(p => p.name === '江总' && p.records.some(r => r.cite === '陈6·13' && r.before && r.after)), '江总本纪任官及前后官缺失');
+assert(careers.resolve('皇弟皇子府长史', []).related.some(id => appointments.units[id].title === '长史'), '长史合检缺失');
+
 const serialized = JSON.stringify(data);
 assert(!serialized.includes('####'), '资料包含损坏占位符 ####');
 assert(!serialized.includes('TODO'), '资料包含未完成 TODO');
@@ -99,6 +134,7 @@ const summary = {
     institutions: data.institutionRules.length,
     attributedExcerpts: passages.length
   },
+  appointments: bookCounts,
   tianjianMainGroups,
   datongMainGroups,
   uniqueGeneralNames: { tianjian: tianjianUniqueNames, datong: datongUniqueNames }

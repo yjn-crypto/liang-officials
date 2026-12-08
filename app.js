@@ -51,13 +51,41 @@
     '撫': '抚', '綏': '绥', '遠': '远', '邊': '边', '驍': '骁', '衛': '卫'
   }, configuredVariants);
 
-  function normalize(value) {
-    let text = String(value || '').normalize('NFKC').trim().replace(/[\s　·・,，。；;：:（）()【】\[\]“”‘’]/g, '');
-    Object.entries(normalMap).sort((a, b) => b[0].length - a[0].length).forEach(([from, to]) => {
-      if (typeof to === 'string') text = text.split(from).join(to);
-    });
-    return text.toLowerCase();
+  // Search folds only. Historical quotations retain the spelling of the source.
+  const characterPairs = [
+    '伕夫 來来 侷局 倉仓 倫伦 偉伟 傢家 傳传 僉佥 僕仆 儀仪 儁俊 儉俭 儔俦 儼俨 兗兖 內内 冑胄 別别 刪删 則则 剋克 劉刘 劍剑 勝胜 勱劢 勸劝 協协 厲厉 參参',
+    '吳吴 呂吕 員员 唸念 問问 啓启 喬乔 單单 噹当 嚮向 嚴严 囌苏 國国 執执 堅坚 墳坟 壘垒 壯壮 壽寿 奐奂 婁娄 孫孙 學学 宮宫 實实 寧宁 寬宽 寶宝 將将 尋寻',
+    '導导 屬属 嶸嵘 嶺岭 嶽岳 巖岩 師师 幾几 庫库 廚厨 廟庙 廣广 廩廪 廬庐 張张 強强 彆别 彌弥 彔录 彥彦 後后 從从 徹彻 悅悦 惲恽 愛爱 愷恺 慶庆 慼戚 憲宪',
+    '應应 懍懔 懞蒙 懷怀 戶户 捨舍 捲卷 掃扫 揚扬 摺折 撫抚 擊击 擬拟 敵敌 昇升 時时 晉晋 暈晕 暉晖 暢畅 曄晔 曆历 曇昙 曉晓 曏向 曖暧 書书 會会 東东 棲栖',
+    '楊杨 業业 榘矩 榮荣 構构 樂乐 樑梁 樓楼 標标 樞枢 樹树 機机 橫横 檢检 檯台 權权 欽钦 歐欧 歡欢 歷历 歸归 氾泛 汎泛 決决 沖冲 淨净 淵渊 渙涣 減减 準准',
+    '滿满 潛潜 潤润 澤泽 濛蒙 濟济 瀋沈 瀰弥 烏乌 無无 熲颎 熾炽 燁烨 燾焘 爲为 爾尔 獄狱 獎奖 獻献 瑋玮 瑩莹 璵玙 瓊琼 瓚瓒 產产 甦苏 甯宁 異异 當当 發发',
+    '監监 盧卢 盪荡 矇蒙 硃朱 確确 祕秘 祿禄 禦御 禮礼 種种 稱称 積积 穎颖 節节 範范 簡简 紀纪 約约 紇纥 紋纹 納纳 純纯 細细 紹绍 絢绚 給给 統统 絹绢 綏绥',
+    '經经 綜综 綰绾 綱纲 綸纶 綽绰 緄绲 緒绪 緩缓 緬缅 練练 縝缜 縣县 總总 績绩 繆缪 繕缮 繡绣 繢缋 繪绘 繹绎 續续 纔才 纘缵 羅罗 義义 翫玩 翽翙 聞闻 聲声',
+    '肅肃 脩修 臚胪 臨临 臺台 與与 興兴 舉举 芻刍 荊荆 莊庄 華华 萬万 葯药 蓆席 蓋盖 蓽荜 蔘参 蔣蒋 蕓芸 蕩荡 蕭萧 薑姜 藎荩 藥药 藹蔼 藺蔺 蘇苏 蘭兰 處处',
+    '虜虏 虯虬 蠻蛮 衆众 衕同 衚胡 衛卫 衝冲 衞卫 袞衮 裏里 裝装 見见 規规 視视 覺觉 覽览 觀观 訊讯 討讨 訓训 記记 許许 訶诃 詠咏 詡诩 詢询 詩诗 詮诠 話话',
+    '詳详 詵诜 誌志 誠诚 誼谊 請请 諒谅 論论 諮谘 諶谌 諸诸 諼谖 謀谋 謁谒 謙谦 謝谢 譏讥 譚谭 譜谱 議议 護护 譽誉 讓让 豐丰 貞贞 買买 賀贺 賁贲 賊贼 賓宾',
+    '賙周 賜赐 賢贤 質质 趙赵 車车 軌轨 軍军 輅辂 載载 輔辅 輕轻 辯辩 農农 迴回 連连 週周 進进 遊游 運运 達达 遙遥 遜逊 遠远 遲迟 遷迁 遼辽 邁迈 邊边 鄧邓',
+    '鄭郑 醫医 鈕钮 鈞钧 鈡钟 鉅巨 銀银 銳锐 鋒锋 錄录 錢钱 錫锡 鍾钟 鎧铠 鎮镇 鏇旋 鏗铿 鏡镜 鐘钟 鐵铁 鑠铄 鑿凿 長长 門门 開开 閏闰 閑闲 閒闲 閔闵 閣阁',
+    '閤阁 闆板 關关 闡阐 陣阵 陰阴 陳陈 陸陆 陽阳 階阶 隨随 隴陇 難难 雲云 電电 霽霁 靈灵 靚靓 靜静 鞦秋 韆千 韋韦 韓韩 頃顷 順顺 頊顼 領领 頭头 題题 顏颜',
+    '顒颙 願愿 顥颢 顧顾 顯显 風风 颱台 飆飙 飈飚 飛飞 館馆 饒饶 馬马 馮冯 馳驰 駕驾 駙驸 駱骆 駿骏 騎骑 騫骞 驃骠 驍骁 驗验 驤骧 髮发 鬆松 鬍胡 鬱郁 魚鱼',
+    '魯鲁 鮑鲍 鴉鸦 鴻鸿 鵰雕 鵾鹍 鷹鹰 鸞鸾 鹹咸 麴麹 黃黄 點点 齊齐 齋斋 齣出 龍龙 龔龚 龕龛 𣈶暅',
+  ].join(' ').split(' ');
+  const characterMap = Object.fromEntries(characterPairs.map(pair => Array.from(pair)));
+  const phraseVariants = [];
+  for (const [from, to] of Object.entries(normalMap)) {
+    if (typeof to !== 'string') continue;
+    if (from.length === 1) characterMap[from] = characterMap[to] || to;
+    else phraseVariants.push([from, to]);
   }
+  phraseVariants.sort((a, b) => b[0].length - a[0].length);
+
+  function normalize(value) {
+    let text = String(value || '').normalize('NFKC').trim().replace(/[\s　·・,，。；;：:（）()【】〔〕\[\]“”‘’]/g, '');
+    for (const [from, to] of phraseVariants) text = text.split(from).join(to);
+    return text.replace(/./gu, ch => characterMap[ch] || ch).toLowerCase();
+  }
+
+  const appointments = createAppointmentBrowser(DATA, normalize);
 
   function rowById(tableId, rowId) {
     return DATA.tables[tableId]?.rows?.find((row) => String(row.id) === String(rowId));
@@ -80,10 +108,6 @@
     }).filter((item) => item.tableId && item.row);
   }
 
-  function recordTerms(record) {
-    return [record.term, record.canonicalName].filter(Boolean).map(normalize);
-  }
-
   function uniqueRecords(records) {
     const seen = new Set();
     return records.filter((record) => {
@@ -94,28 +118,34 @@
     });
   }
 
-  function directRecords(query, type) {
-    const key = normalize(query);
-    return uniqueRecords((DATA.searchRecords?.[type] || []).filter((record) => recordTerms(record).includes(key)));
+  const exactIndex = {};
+  function indexTerm(index, key, value) {
+    if (!index.has(key)) index.set(key, []);
+    index.get(key).push(value);
+  }
+  for (const [type, records] of Object.entries(DATA.searchRecords)) {
+    const byTerm = new Map();
+    const byName = new Map();
+    for (const record of records) {
+      indexTerm(byTerm, normalize(record.term), record);
+      indexTerm(byName, normalize(record.canonicalName), record);
+    }
+    exactIndex[type] = { byTerm, byName };
+  }
+  const aliasIndex = new Map();
+  for (const [alias, entry] of Object.entries(DATA.aliases?.direct || {})) {
+    const targets = typeof entry === 'string' ? [entry] : Array.isArray(entry) ? entry : entry.targets || entry.values || [];
+    for (const target of targets) indexTerm(aliasIndex, normalize(alias), target);
   }
 
-  function aliasValues(key) {
-    const direct = DATA.aliases?.direct || {};
-    const entry = direct[key] ?? direct[normalize(key)];
-    if (Array.isArray(entry)) return entry;
-    if (entry && typeof entry === 'object') return entry.targets || entry.values || entry.canonicalNames || [];
-    return entry ? [entry] : [];
+  function directRecords(query, type) {
+    const key = normalize(query);
+    const { byTerm, byName } = exactIndex[type];
+    return uniqueRecords([...(byTerm.get(key) || []), ...(byName.get(key) || [])]);
   }
 
   function aliasRecords(query, type) {
-    const candidates = new Set(aliasValues(query));
-    const nQuery = normalize(query);
-    Object.entries(DATA.aliases?.direct || {}).forEach(([alias, value]) => {
-      if (normalize(alias) !== nQuery) return;
-      const values = Array.isArray(value) ? value : (typeof value === 'object' ? value.targets || value.values || [] : [value]);
-      values.filter(Boolean).forEach((item) => candidates.add(item));
-    });
-    return uniqueRecords(Array.from(candidates).flatMap((candidate) => directRecords(candidate, type)));
+    return uniqueRecords((aliasIndex.get(normalize(query)) || []).flatMap(term => directRecords(term, type)));
   }
 
   function componentMapEntries() {
@@ -204,13 +234,14 @@
         };
       }
     }
-    return { matches: [], type: '', method: '' };
+    const indexed = appointments.fallbackRecords(cleaned);
+    return { matches: indexed, type: indexed.length ? 'officials' : '', method: indexed.length ? '史料職名' : '' };
   }
 
   function fuzzyCandidates(query, limit = 8) {
     const key = normalize(query);
     if (!key) return [];
-    const records = [...(DATA.searchRecords?.officials || []), ...(DATA.searchRecords?.generals || [])];
+    const records = [...(DATA.searchRecords?.officials || []), ...(DATA.searchRecords?.generals || []), ...appointments.suggestions];
     const scored = [];
     const seen = new Set();
     for (const record of records) {
@@ -431,16 +462,23 @@
 
   function renderResult(method) {
     const section = $('#resultSection');
+    const selection = appointments.resolve(state.query, state.matches);
+    const inConcordance = selection.direct.length || selection.related.length;
     section.hidden = false;
     $('#resultTitle').textContent = state.query;
     const canonical = Array.from(new Set(state.matches.map((record) => record.canonicalName).filter(Boolean)));
-    $('#resultSubtitle').textContent = canonical.length ? `對應標準名：${canonical.join('、')}` : '未找到直接對應項';
+    $('#resultSubtitle').textContent = canonical.length ? `對應標準名：${canonical.join('、')}` : inConcordance ? '《梁書》《陳書》史料職名' : '未找到直接對應項';
     const conversion = $('#conversionNote');
-    conversion.hidden = method === '精確匹配';
+    conversion.hidden = !method || method === '精確匹配' || !canonical.length;
     conversion.textContent = method === '精確匹配' ? '' : `${method}：${state.query} → ${canonical.join('／')}`;
     const details = $('#resultDetails');
     details.replaceChildren();
 
+    if (!state.matches.length && inConcordance) {
+      details.append(appointments.render(selection));
+      $('#relatedResults').hidden = true;
+      return;
+    }
     if (!state.matches.length) {
       const noResult = document.createElement('article');
       noResult.className = 'no-result';
@@ -463,6 +501,7 @@
         card('天監七年將軍班', rowsContent(matchedRowItems('tianjianGenerals')), { table: 'liangGenerals' }),
         card('大通三年將軍班', rowsContent(matchedRowItems('datongGenerals')), { table: 'liangGenerals' }),
         card('陳將軍班', rowsContent(matchedRowItems('chenGenerals')), { table: 'chenGenerals' }),
+        appointments.render(selection),
         card('輿服', rulesContent(regalia)),
         card('其它制度', rulesContent(institutions))
       );
@@ -470,6 +509,7 @@
       details.append(
         card('梁官班', rowsContent(matchedRowItems('liangOfficials')), { table: 'liangOfficials' }),
         card('陳官品', rowsContent(matchedRowItems('chenOfficials')), { table: 'chenOfficials' }),
+        appointments.render(selection),
         card('輿服', rulesContent(regalia)),
         card('其它制度', rulesContent(institutions))
       );
@@ -768,7 +808,7 @@
   function updateUrl(query) {
     const url = new URL(window.location.href);
     if (query) url.searchParams.set('q', query); else url.searchParams.delete('q');
-    history.replaceState({ q: query }, '', url);
+    if (url.protocol !== 'file:') history.replaceState({ q: query }, '', url);
   }
 
   function performSearch(rawQuery, options = {}) {
