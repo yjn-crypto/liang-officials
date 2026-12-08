@@ -366,39 +366,42 @@
     return { label: `${chineseNumber(rank)}班`, note: rank === Number(row.rankNumber) ? '已居本制最高班' : '大將軍依例上進一班' };
   }
 
-  function candidateRuleTokens() {
-    const tokens = new Set([state.query]);
-    state.matches.forEach((record) => {
-      tokens.add(record.term);
-      tokens.add(record.canonicalName);
-      allRowsForRecord(record).forEach(({ row }) => {
-        tokens.add(row.name);
-        tokens.add(row.fullName);
-        tokens.add(row.rankLabel);
-        tokens.add(row.group);
-        (row.searchTerms || []).forEach((term) => tokens.add(term));
-      });
-    });
-    const hasGeneralRows = state.matches.flatMap(allRowsForRecord).some(({ tableId }) => /Generals$/.test(tableId));
-    if (hasGeneralRows) {
-      tokens.add('將軍');
-      tokens.add('将军');
-      tokens.add('諸將軍');
-      tokens.add('诸将军');
+  // Source paragraphs are preserved in DATA. Only editorially attributed excerpts
+  // are indexed here. A member of a collective row cannot inherit its siblings.
+  const passageIndex = new Map();
+  const sourceRules = new Map([...DATA.regaliaRules, ...DATA.institutionRules].map(rule => [rule.id, rule]));
+  for (const passage of window.OFFICE_PASSAGES) {
+    const source = sourceRules.get(passage.sourceId);
+    const entry = { ...passage, sourceRefs: source.sourceRefs };
+    for (const subject of passage.subjects) {
+      const key = normalize(subject);
+      if (!passageIndex.has(key)) passageIndex.set(key, []);
+      passageIndex.get(key).push(entry);
     }
-    return Array.from(tokens).filter(Boolean).map(normalize);
   }
 
-  function matchingRules(rules) {
-    const tokens = candidateRuleTokens();
-    return (rules || []).filter((rule) => {
-      const terms = [...(rule.subjects || []), ...(rule.searchTerms || [])].filter(Boolean).map(normalize);
-      return terms.some((term) => tokens.some((token) => term === token || (term.length >= 3 && token.includes(term))));
-    });
+  function matchingPassages() {
+    const terms = new Set([normalize(state.query)]);
+    for (const record of state.matches) {
+      if (normalize(record.canonicalName) !== normalize(state.query)) {
+        terms.add(normalize(record.term));
+      }
+      if (record.rowIds.some(id => /^(tianjian-|datong-|chen-general-)/.test(id))) {
+        terms.add(normalize(record.canonicalName));
+      }
+      // Expand a collective only when the reader has selected its entire heading.
+      for (const { row } of allRowsForRecord(record)) {
+        if (row.name.includes('、') && normalize(row.name) === normalize(state.query)) {
+          for (const term of row.searchTerms || []) terms.add(normalize(term));
+        }
+      }
+    }
+    const entries = new Set([...terms].flatMap(term => passageIndex.get(term) || []));
+    return [...entries];
   }
 
   function rulesContent(rules) {
-    if (!rules.length) return null;
+    if (!rules.length) return '現有引文未見可直接繫於此職的條文。';
     const wrap = document.createElement('div');
     wrap.className = 'rule-results';
     rules.forEach((rule) => {
@@ -451,21 +454,24 @@
       return;
     }
 
+    const passages = matchingPassages();
+    const regalia = passages.filter(passage => passage.sourceId.startsWith('regalia-'));
+    const institutions = passages.filter(passage => passage.sourceId.startsWith('institution-'));
     const isGeneral = state.type === 'generals' || (state.type === 'mixed' && state.matches.some((r) => /Generals$/.test(r.tableId)));
     if (isGeneral) {
       details.append(
         card('天監七年將軍班', rowsContent(matchedRowItems('tianjianGenerals')), { table: 'liangGenerals' }),
         card('大通三年將軍班', rowsContent(matchedRowItems('datongGenerals')), { table: 'liangGenerals' }),
         card('陳將軍班', rowsContent(matchedRowItems('chenGenerals')), { table: 'chenGenerals' }),
-        card('輿服', rulesContent(matchingRules(DATA.regaliaRules))),
-        card('其它制度', rulesContent(matchingRules(DATA.institutionRules)))
+        card('輿服', rulesContent(regalia)),
+        card('其它制度', rulesContent(institutions))
       );
     } else {
       details.append(
         card('梁官班', rowsContent(matchedRowItems('liangOfficials')), { table: 'liangOfficials' }),
         card('陳官品', rowsContent(matchedRowItems('chenOfficials')), { table: 'chenOfficials' }),
-        card('輿服', rulesContent(matchingRules(DATA.regaliaRules))),
-        card('其它制度', rulesContent(matchingRules(DATA.institutionRules)))
+        card('輿服', rulesContent(regalia)),
+        card('其它制度', rulesContent(institutions))
       );
     }
 

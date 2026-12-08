@@ -30,6 +30,19 @@ assert((data.searchRecords?.generals || []).length > 0, '缺少将军号检索�
 assert((data.regaliaRules || []).length > 0, '缺少舆服资料');
 assert((data.institutionRules || []).length > 0, '缺少其它制度资料');
 
+const excerptSource = fs.readFileSync(new URL('../data/office-passages.js', import.meta.url), 'utf8');
+vm.runInContext(excerptSource, context);
+const passages = context.window.OFFICE_PASSAGES;
+const paragraphs = new Map([...data.institutionRules, ...data.regaliaRules].map(rule => [rule.id, rule]));
+for (const passage of passages) {
+  assert(passage.text && paragraphs.get(passage.sourceId)?.text.includes(passage.text), `节引与底本不合：${passage.sourceId}`);
+  assert(passage.dynastyScope && passage.subjects?.length, `节引缺朝代或官名：${passage.sourceId}`);
+}
+const taiZai = passages.filter(passage => passage.subjects.includes('太宰'));
+assert(taiZai.some(p => p.dynastyScope === '陈' && p.text.includes('并以为赠官')), '太宰缺陈代赠官条');
+assert(taiZai.some(p => p.text.includes('进贤三梁冠')), '太宰缺冠服');
+assert(taiZai.every(p => !/亲王起家|中书舍人|太子太傅/.test(p.text)), '太宰混入别官制度');
+
 const directSearchText = JSON.stringify(data.searchRecords);
 for (const term of ['侍中', '征东']) {
   assert(directSearchText.includes(term), `检索索引缺少示例：${term}`);
@@ -83,7 +96,8 @@ const summary = {
   },
   rules: {
     regalia: data.regaliaRules.length,
-    institutions: data.institutionRules.length
+    institutions: data.institutionRules.length,
+    attributedExcerpts: passages.length
   },
   tianjianMainGroups,
   datongMainGroups,
