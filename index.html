@@ -10,6 +10,8 @@
   <script src="data/officials-data.js" defer></script>
   <script src="data/office-passages.js" defer></script>
   <script src="data/appointments/index.js" defer></script>
+  <script src="data/households/index.js" defer></script>
+  <script src="household-browser.js" defer></script>
   <script src="appointments.js" defer></script>
   <script src="app.js" defer></script>
 </head>
@@ -43,7 +45,7 @@
       </div>
 
       <form class="search-panel" id="searchForm" role="search" autocomplete="off">
-        <label for="searchInput">檢索官職或將軍號</label>
+        <label for="searchInput">檢索官職、府主或將軍號</label>
         <div class="search-box">
           <span class="search-icon" aria-hidden="true"></span>
           <input id="searchInput" name="q" type="search" enterkeyhint="search"
@@ -55,7 +57,7 @@
         </div>
         <div id="suggestions" class="suggestions" role="listbox" hidden></div>
         <div class="search-meta">
-          <p id="searchHelp">支持全稱、別名與複合官名；“將軍”二字可省略。</p>
+          <p id="searchHelp">可輸入府主姓名、封號，或合查府主與職名。</p>
           <div class="examples" aria-label="檢索示例">
             <span>試查：</span>
             <button type="button" data-query="尚書令">尚書令</button>
@@ -148,7 +150,7 @@
         </article>
         <article>
           <h3>任官史料</h3>
-          <p>《蕭梁十八班官職任官史料彙編》據《梁書》五十六卷、《陳書》三十六卷整理。前代同名官、辭讓、未就與追贈等均保留史文所見。</p>
+          <p>《蕭梁十八班官職任官史料彙編》據《梁書》五十六卷、《陳書》三十六卷整理。分府屬官另據梁、陳宗王屬官彙編繫於各府主，分列府佐、國官、州佐及待考條目。</p>
         </article>
       </div>
       <details class="source-details">
@@ -157,7 +159,7 @@
           <p>任官條目的段次依彙編所用電子本。點選出處可另閱維基文庫同卷。前後官引據中「同條」指本條史文，「＊」表示由本傳相應條目補入。相對紀年及上、下文紀年仍依原標記。</p>
           <p>制度底本為《隋書》志第二十一《百官上》、志第六《禮儀六》。表內保留原文次序；“校訂”“推定”等非原文明示內容均另行標記，不與原文混排。</p>
           <p>梁將軍班的分組與校勘另參余江南<a href="https://zhuanlan.zhihu.com/p/2064669068964132554" rel="external">《試論梁大通三年將軍班的結構》</a>；外國戎號空缺明示“原文未載”，論文推定項另加標籤。</p>
-          <p>複合官名延續原站的別名與組件換算規則。例如安成王長史、西昌侯長史會先辨識王侯府國等組件，再分別對梁、陳資料求值。</p>
+          <p>具名府主可按封號或姓名檢索。同一封號有數人時，可按朝代與府主篩選。按班位查屬官時，任職時的府主身分、所屬和職名須同時可考。</p>
         </div>
       </details>
     </section>

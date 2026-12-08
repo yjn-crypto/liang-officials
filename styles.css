@@ -2089,3 +2089,16 @@ footer a:hover {
   .career-filters, .career-layout > .career-field { display: none; }
   .career-layout { display: block; }
 }
+.detail-grid > .household-card, .detail-grid > .household-comparison { grid-column: 1 / -1; min-height: auto; }
+.household-card header { flex-wrap: wrap; }
+.household-card .career-field { max-width: min(22rem, 100%); }
+.household-comparison { border-top: 1px solid var(--line); padding: 0.5rem 0; }
+.household-comparison > summary { color: var(--ink-soft); cursor: pointer; }
+.household-list { margin: 8px 0; overflow-wrap: anywhere; }
+.household-record { padding: 8px 0; border-top: 1px solid var(--line); }
+.household-record summary { cursor: pointer; }
+.household-record summary > * { margin-right: 0.8em; }
+.household-line-meta, .household-source { font: 0.82rem/1.6 var(--font-sans); color: var(--ink-soft); }
+.household-source, .household-evidence .career-note { margin: 4px 0; }
+.household-evidence blockquote { margin: 8px 0; border-left: 2px solid var(--line-strong); padding-left: 12px; white-space: pre-line; font: 1rem/1.78 var(--font-serif); }
+.household-count { color: var(--ink-soft); font: 0.84rem/1.55 var(--font-sans); font-variant-numeric: tabular-nums; }

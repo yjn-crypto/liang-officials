@@ -86,6 +86,7 @@
   }
 
   const appointments = createAppointmentBrowser(DATA, normalize);
+  const households = createHouseholdBrowser(window.HOUSEHOLD_INDEX, normalize, DATA);
 
   function rowById(tableId, rowId) {
     return DATA.tables[tableId]?.rows?.find((row) => String(row.id) === String(rowId));
@@ -241,7 +242,7 @@
   function fuzzyCandidates(query, limit = 8) {
     const key = normalize(query);
     if (!key) return [];
-    const records = [...(DATA.searchRecords?.officials || []), ...(DATA.searchRecords?.generals || []), ...appointments.suggestions];
+    const records = [...(DATA.searchRecords?.officials || []), ...(DATA.searchRecords?.generals || []), ...appointments.suggestions, ...households.suggestions];
     const scored = [];
     const seen = new Set();
     for (const record of records) {
@@ -462,20 +463,35 @@
 
   function renderResult(method) {
     const section = $('#resultSection');
-    const selection = appointments.resolve(state.query, state.matches);
+    const house = state.household;
+    const selection = house?.patron
+      ? appointments.resolve(house.duty, [])
+      : appointments.resolve(state.query, state.matches);
     const inConcordance = selection.direct.length || selection.related.length;
     section.hidden = false;
     $('#resultTitle').textContent = state.query;
     const canonical = Array.from(new Set(state.matches.map((record) => record.canonicalName).filter(Boolean)));
-    $('#resultSubtitle').textContent = canonical.length ? `對應標準名：${canonical.join('、')}` : inConcordance ? '《梁書》《陳書》史料職名' : '未找到直接對應項';
+    $('#resultSubtitle').textContent = house?.patron ? '按府主與職名檢索；班品依可考的任職身分對讀。' : canonical.length ? `對應標準名：${canonical.join('、')}` : house ? '府屬史料' : inConcordance ? '《梁書》《陳書》史料職名' : '未找到直接對應項';
     const conversion = $('#conversionNote');
-    conversion.hidden = !method || method === '精確匹配' || !canonical.length;
+    conversion.hidden = Boolean(house?.patron) || !method || method === '精確匹配' || !canonical.length;
     conversion.textContent = method === '精確匹配' ? '' : `${method}：${state.query} → ${canonical.join('／')}`;
     const details = $('#resultDetails');
     details.replaceChildren();
 
-    if (!state.matches.length && inConcordance) {
-      details.append(appointments.render(selection));
+    const material = [];
+    if (house) material.push(households.render(house));
+    if (inConcordance && house?.scoped) {
+      const broad = document.createElement('details');
+      broad.className = 'household-comparison';
+      const heading = document.createElement('summary');
+      heading.textContent = '對讀兩書同職記載（含其他府主）';
+      broad.append(heading, appointments.render(selection));
+      material.push(broad);
+    } else if (inConcordance || !house) {
+      material.push(appointments.render(selection));
+    }
+    if (!state.matches.length && (inConcordance || house)) {
+      details.append(...material);
       $('#relatedResults').hidden = true;
       return;
     }
@@ -501,7 +517,7 @@
         card('天監七年將軍班', rowsContent(matchedRowItems('tianjianGenerals')), { table: 'liangGenerals' }),
         card('大通三年將軍班', rowsContent(matchedRowItems('datongGenerals')), { table: 'liangGenerals' }),
         card('陳將軍班', rowsContent(matchedRowItems('chenGenerals')), { table: 'chenGenerals' }),
-        appointments.render(selection),
+        ...material,
         card('輿服', rulesContent(regalia)),
         card('其它制度', rulesContent(institutions))
       );
@@ -509,12 +525,13 @@
       details.append(
         card('梁官班', rowsContent(matchedRowItems('liangOfficials')), { table: 'liangOfficials' }),
         card('陳官品', rowsContent(matchedRowItems('chenOfficials')), { table: 'chenOfficials' }),
-        appointments.render(selection),
+        ...material,
         card('輿服', rulesContent(regalia)),
         card('其它制度', rulesContent(institutions))
       );
     }
 
+    if (house?.patron && material[0]) details.prepend(material[0]);
     const related = $('#relatedResults');
     if (canonical.length > 1) {
       related.hidden = false;
@@ -543,7 +560,7 @@
     button.dataset.search = row.name || row.fullName;
     button.dataset.rowId = row.id;
     button.title = [row.rawText, ...(row.notes || [])].filter(Boolean).join('；');
-    button.addEventListener('click', () => performSearch(button.dataset.search));
+    button.addEventListener('click', () => performSearch(button.dataset.search, {rowId: row.id}));
     if (isHighlighted(row)) {
       button.classList.add('is-hit');
       button.setAttribute('aria-current', 'true');
@@ -808,6 +825,7 @@
   function updateUrl(query) {
     const url = new URL(window.location.href);
     if (query) url.searchParams.set('q', query); else url.searchParams.delete('q');
+    if (state.rowId && state.household) url.searchParams.set('row',state.rowId); else url.searchParams.delete('row');
     if (url.protocol !== 'file:') history.replaceState({ q: query }, '', url);
   }
 
@@ -816,13 +834,27 @@
     $('#searchInput').value = query;
     $('#clearSearch').hidden = !query;
     hideSuggestions();
+    const row = rowById(tableIdFromRowId(options.rowId), options.rowId);
+    state.rowId = row && normalize(row.name) === normalize(query) ? row.id : '';
+    state.household = households.resolve(query,state.rowId);
     if (!query) {
       state.query = ''; state.matches = []; state.type = '';
       $('#resultSection').hidden = true;
       updateUrl(''); updateHighlightTerms(); refreshTableHighlights();
       return;
     }
-    const result = findMatches(query);
+    let result;
+    if (state.household?.patron) {
+      const ranks = new Set(state.household.rows.flatMap(item => item.record.rankRowIds || []));
+      const matches = [...ranks].flatMap(id => {
+        const tableId = tableIdFromRowId(id);
+        const row = rowById(tableId,id);
+        return row ? [{term:row.name, canonicalName:row.name, tableId,rowIds:[id]}] : [];
+      });
+      result = {matches,type:'officials',method:''};
+    } else {
+      result = findMatches(query);
+    }
     state.query = query;
     state.matches = result.matches;
     state.type = result.type;
@@ -916,7 +948,7 @@
     });
     window.addEventListener('popstate', () => {
       const query = new URLSearchParams(location.search).get('q') || '';
-      performSearch(query, { silentScroll: true });
+      performSearch(query, { silentScroll: true, rowId: new URLSearchParams(location.search).get('row') });
     });
     window.addEventListener('beforeprint', () => Object.keys(tableContainers).forEach((tableName) => renderTable(tableName)));
   }
@@ -925,7 +957,7 @@
     renderTable(state.activeTable);
     bindEvents();
     const query = new URLSearchParams(location.search).get('q');
-    if (query) performSearch(query, { silentScroll: true });
+    if (query) performSearch(query, { silentScroll: true, rowId: new URLSearchParams(location.search).get('row') });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
