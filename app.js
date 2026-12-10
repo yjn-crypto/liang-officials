@@ -86,6 +86,7 @@
   }
 
   const appointments = createAppointmentBrowser(DATA, normalize);
+  const military = createMilitaryBrowser(normalize);
   const households = createHouseholdBrowser(window.HOUSEHOLD_INDEX, normalize, DATA);
 
   function rowById(tableId, rowId) {
@@ -242,7 +243,7 @@
   function fuzzyCandidates(query, limit = 8) {
     const key = normalize(query);
     if (!key) return [];
-    const records = [...(DATA.searchRecords?.officials || []), ...(DATA.searchRecords?.generals || []), ...appointments.suggestions, ...households.suggestions];
+    const records = [...(DATA.searchRecords?.officials || []), ...(DATA.searchRecords?.generals || []), ...appointments.suggestions, ...households.suggestions, ...military.suggestions];
     const scored = [];
     const seen = new Set();
     for (const record of records) {
@@ -468,10 +469,12 @@
       ? appointments.resolve(house.duty, [])
       : appointments.resolve(state.query, state.matches);
     const inConcordance = selection.direct.length || selection.related.length;
+    const generalMatch = state.matches.some(r => /Generals$/.test(r.tableId));
+    const militaryTitle = military.resolve(state.query, generalMatch);
     section.hidden = false;
     $('#resultTitle').textContent = state.query;
     const canonical = Array.from(new Set(state.matches.map((record) => record.canonicalName).filter(Boolean)));
-    $('#resultSubtitle').textContent = house?.patron ? '按府主與職名檢索；班品依可考的任職身分對讀。' : canonical.length ? `對應標準名：${canonical.join('、')}` : house ? '府屬史料' : inConcordance ? '《梁書》《陳書》史料職名' : '未找到直接對應項';
+    $('#resultSubtitle').textContent = house?.patron ? '按府主與職名檢索；班品依可考的任職身分對讀。' : canonical.length ? `對應標準名：${canonical.join('、')}` : house ? '府屬史料' : militaryTitle ? '《梁書》《陳書》將軍號史料' : inConcordance ? '《梁書》《陳書》史料職名' : '未找到直接對應項';
     const conversion = $('#conversionNote');
     conversion.hidden = Boolean(house?.patron) || !method || method === '精確匹配' || !canonical.length;
     conversion.textContent = method === '精確匹配' ? '' : `${method}：${state.query} → ${canonical.join('／')}`;
@@ -479,6 +482,7 @@
     details.replaceChildren();
 
     const material = [];
+    if (militaryTitle) material.push(military.render(militaryTitle, performSearch));
     if (house) material.push(households.render(house));
     if (inConcordance && house?.scoped) {
       const broad = document.createElement('details');
@@ -487,10 +491,10 @@
       heading.textContent = '對讀兩書同職記載（含其他府主）';
       broad.append(heading, appointments.render(selection));
       material.push(broad);
-    } else if (inConcordance || !house) {
+    } else if (inConcordance || (!house && !militaryTitle && !generalMatch)) {
       material.push(appointments.render(selection));
     }
-    if (!state.matches.length && (inConcordance || house)) {
+    if (!state.matches.length && (inConcordance || house || militaryTitle)) {
       details.append(...material);
       $('#relatedResults').hidden = true;
       return;
@@ -557,7 +561,7 @@
     button.type = 'button';
     button.className = 'table-term';
     button.textContent = row.fullName || row.name;
-    button.dataset.search = row.name || row.fullName;
+    button.dataset.search = /Generals$/.test(tableIdFromRowId(row.id)) ? (row.fullName || row.name) : (row.name || row.fullName);
     button.dataset.rowId = row.id;
     button.title = [row.rawText, ...(row.notes || [])].filter(Boolean).join('；');
     button.addEventListener('click', () => performSearch(button.dataset.search, {rowId: row.id}));
