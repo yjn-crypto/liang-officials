@@ -111,5 +111,6 @@ function createMilitaryBrowser(normalize) {
     const key = normalize(query);
     return byName.get(key) || (isGeneral && (byName.get(key + '将军') || byName.get(key + '将')));
   }
-  return { render, resolve, suggestions: titles.map(term => ({ term, canonicalName: term })) };
+  const flow = createMilitaryFlow(() => Promise.all([...new Set(Object.values(index))].map(load)));
+  return { flow, render, resolve, suggestions: titles.map(term => ({ term, canonicalName: term })) };
 }

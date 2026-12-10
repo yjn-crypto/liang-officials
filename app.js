@@ -482,6 +482,7 @@
     details.replaceChildren();
 
     const material = [];
+    if (militaryTitle || generalMatch) material.push(military.flow.render(militaryTitle || state.query));
     if (militaryTitle) material.push(military.render(militaryTitle, performSearch));
     if (house) material.push(households.render(house));
     if (inConcordance && house?.scoped) {
@@ -960,6 +961,11 @@
   function init() {
     renderTable(state.activeTable);
     bindEvents();
+    const overview = $('#military-flows');
+    overview.addEventListener('toggle', () => {
+      if (overview.open && !overview.querySelector('article')) overview.append(military.flow.render());
+    });
+    if (location.hash === '#military-flows') overview.open = true;
     const query = new URLSearchParams(location.search).get('q');
     if (query) performSearch(query, { silentScroll: true, rowId: new URLSearchParams(location.search).get('row') });
   }
