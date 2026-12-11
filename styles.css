@@ -2150,3 +2150,65 @@ footer a:hover {
 @media print { .rank-tools {display:none} }
 .rank-strip.dense { gap:2px }
 .rank-active .rank-strip.dense button { font-size:10px!important; padding-inline:1px }
+
+/* Person concordance. A single piece of evidence can contain several offices. */
+.life-directory { scroll-margin-top:calc(var(--header-height) + 10px) }
+.life-directory .career-field { margin:12px 0 }
+.life-names {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(9rem,1fr));
+  max-height:21rem; overflow:auto; gap:2px 12px; overscroll-behavior:contain;
+}
+.life-names a { display:block; padding:5px 6px; color:var(--ink); border-radius:4px }
+.life-names a:hover, .life-names a:focus-visible { background:var(--cinnabar-pale); color:var(--cinnabar-dark) }
+.life-link, .life-bar a {
+  font:600 .84rem/1.6 var(--font-sans); color:var(--cinnabar-dark);
+  text-decoration:underline; text-underline-offset:3px;
+}
+.career-person h4 .life-link { margin-inline-start:14px; white-space:nowrap }
+.life-dialog {
+  width:min(960px,96vw); max-width:96vw; max-height:92vh;
+  color:var(--ink); background:var(--paper); border:1px solid var(--line-strong);
+  padding:0; border-radius:var(--radius-md); box-shadow:var(--shadow-md); overscroll-behavior:contain;
+}
+.life-dialog::backdrop { background:rgba(36,25,14,.47) }
+.life-bar {
+  position:sticky; top:0; z-index:2; background:var(--paper); padding:8px 16px;
+  display:flex; justify-content:space-between; align-items:center;
+}
+.life-card { min-width:0 }
+.life-card .career-note { margin:6px 0 10px; line-height:1.7 }
+.life-list { max-height:min(57vh,42rem); overflow:auto; overflow-wrap:anywhere; scrollbar-gutter:stable }
+.life-list h4 {
+  position:sticky; top:0; margin:0; padding:7px 10px;
+  font:600 .85rem/1.6 var(--font-sans); color:var(--cinnabar-dark); background:var(--paper-deep);
+}
+.life-row { border-bottom:1px solid var(--line); padding:0 8px }
+.life-row summary {
+  display:grid; grid-template-columns:12px minmax(7rem,22%) 1fr minmax(4em,17%) minmax(5rem,auto);
+  gap:6px 12px; align-items:baseline; list-style:none; padding:10px 0; cursor:pointer;
+}
+.life-row summary::-webkit-details-marker { display:none }
+.life-row summary::before { content:'＋'; color:var(--cinnabar); font:600 14px var(--font-sans) }
+.life-row[open] summary::before { content:'−' }
+.life-row[open], .life-row summary:hover { background:rgba(239,226,201,.3) }
+.life-row strong { font:600 1rem/1.6 var(--font-serif) }
+.life-row .badge { justify-self:start; margin:0; white-space:normal; border-radius:6px; font-size:.76rem }
+.life-ref, .life-date { font:400 .85rem/1.6 var(--font-sans); color:var(--ink-soft) }
+.life-ref { text-align:right; font-variant-numeric:tabular-nums }
+.life-row blockquote { margin:0 0 8px 22px; padding:0 12px; border-left:2px solid var(--line-strong); font:1rem/1.8 var(--font-serif) }
+.life-row .career-cite { display:inline-block; margin:0 0 10px 22px }
+.life-row .career-note { margin:0 0 12px 22px }
+@media(max-width:740px) {
+  .life-row summary { grid-template-columns:12px 1fr auto; gap:4px 7px }
+  .life-row strong { grid-column:2 / 4; grid-row:2 }
+  .life-row .badge { grid-column:2 / 4; grid-row:3 }
+  .life-ref { grid-column:3; grid-row:1 }
+  .life-row blockquote, .life-row .career-note, .life-row .career-cite { margin-inline-start:0 }
+  .life-list { max-height:none }
+  .life-list h4 { position:static }
+}
+@media print {
+  .life-list { max-height:none; overflow:visible }
+  .life-list h4 { position:static }
+  .life-link,.life-bar,.life-directory { display:none }
+}

@@ -6,20 +6,22 @@
   <meta name="description" content="依《隋書》與余江南校訂資料查詢梁官班、梁陳官品、將軍班，並查《梁書》《陳書》任官人物與原文。">
   <meta name="theme-color" content="#781d1d">
   <title>梁陳官班與將軍班檢索</title>
-  <link rel="stylesheet" href="styles.css?v=rankflow2">
+  <link rel="stylesheet" href="styles.css?v=lives1">
   <script src="data/officials-data.js" defer></script>
   <script src="data/tongshi-regions.js?v=20261212" defer></script>
   <script src="data/tongshi-offices.js?v=20261212" defer></script>
   <script src="data/office-passages.js" defer></script>
   <script src="data/appointments/index.js" defer></script>
   <script src="data/households/index.js" defer></script>
-  <script src="household-browser.js" defer></script>
+  <script src="household-browser.js?v=lives1" defer></script>
   <script src="data/military/index.js" defer></script>
   <script src="military-flow.js?v=rankflow1" defer></script>
-  <script src="military-browser.js?v=07f78f6" defer></script>
-  <script src="appointments.js" defer></script>
+  <script src="military-browser.js?v=lives1" defer></script>
+  <script src="data/lives/index.js" defer></script>
+  <script src="lives.js?v=lives1" defer></script>
+  <script src="appointments.js?v=lives1" defer></script>
   <script src="rank-flows.js?v=rankflow2" defer></script>
-  <script src="app.js?v=rankflow2" defer></script>
+  <script src="app.js?v=lives1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#searchInput">跳至檢索</a>
@@ -51,11 +53,11 @@
       </div>
 
       <form class="search-panel" id="searchForm" role="search" autocomplete="off">
-        <label for="searchInput">檢索官職、府主或將軍號</label>
+        <label for="searchInput">檢索官職、人物、府主或將軍號</label>
         <div class="search-box">
           <span class="search-icon" aria-hidden="true"></span>
           <input id="searchInput" name="q" type="search" enterkeyhint="search"
-                 placeholder="例如：侍中、安成王長史、征東將軍"
+                 placeholder="例如：侍中、江總、安成王長史、征東將軍"
                  aria-describedby="searchHelp" aria-autocomplete="list"
                  aria-controls="suggestions" aria-expanded="false">
           <button class="clear-search" id="clearSearch" type="button" aria-label="清空檢索" hidden>×</button>
@@ -63,9 +65,11 @@
         </div>
         <div id="suggestions" class="suggestions" role="listbox" hidden></div>
         <div class="search-meta">
-          <p id="searchHelp">可輸入府主姓名、封號，或合查府主與職名。</p>
+          <p id="searchHelp">輸入姓名或帝號查任官履歷，也可合查府主與職名。</p>
           <div class="examples" aria-label="檢索示例">
             <span>試查：</span>
+            <button type="button" data-query="江總">江總</button>
+            <button type="button" data-query="梁元帝">梁元帝</button>
             <button type="button" data-query="尚書令">尚書令</button>
             <button type="button" data-query="侍中">侍中</button>
             <button type="button" data-query="安成王長史">安成王長史</button>
@@ -77,6 +81,10 @@
         </div>
       </form>
     </section>
+
+    <details id="people" class="shell source-details life-directory">
+      <summary>人物任官履歷 · 人名索引</summary>
+    </details>
 
     <section class="result-section shell" id="resultSection" aria-live="polite" hidden>
       <div class="section-heading result-heading">
@@ -160,12 +168,14 @@
         </article>
         <article>
           <h3>任官史料</h3>
+          <p>《梁書》《陳書》人物任官履歷彙編收 1,413 目、10,632 條記載。依本傳次序參入可繫年的紀傳材料。未能確年者、追贈及府主軍號旁證分列。原文同時授數官者保留連銜，題銜日期只表示該次見載。</p>
           <p>《蕭梁十八班官職任官史料彙編》據《梁書》五十六卷、《陳書》三十六卷整理。分府屬官另據梁、陳宗王屬官彙編繫於各府主，分列府佐、國官、州佐及待考條目。</p>
         </article>
       </div>
       <details class="source-details">
         <summary>來源、標記與檢索規則</summary>
         <div>
+          <p>人物履歷沿用彙編的分目，姓名殘缺或異寫者可能分見數目。底本缺字可據前編補讀者以〔〕標出，其餘標為〔缺字〕。府屬的時間可能僅為府主任期，未拜、辭授及擬授等依各條考語辨別。</p>
           <p>任官條目的段次依彙編所用電子本。點選出處可另閱維基文庫同卷。前後官引據中「同條」指本條史文，「＊」表示由本傳相應條目補入。相對紀年及上、下文紀年仍依原標記。</p>
           <p>制度底本為《隋書》志第二十一《百官上》、志第六《禮儀六》。表內保留原文次序；“校訂”“推定”等非原文明示內容均另行標記，不與原文混排。</p>
           <p>梁將軍班的分組與校勘另參余江南<a href="https://zhuanlan.zhihu.com/p/2064669068964132554" rel="external">《試論梁大通三年將軍班的結構》</a>；外國戎號空缺明示“原文未載”，論文推定項另加標籤。</p>

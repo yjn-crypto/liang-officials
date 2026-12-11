@@ -1,5 +1,5 @@
 // Look up attested staff assignments by patron, post and institutional setting.
-function createHouseholdBrowser(data, normalize, offices) {
+function createHouseholdBrowser(data, normalize, offices, lifeLink) {
   const records = data?.records || [];
   const evidenceFiles = new Map();
   const variants = data?.searchVariants || {};
@@ -234,6 +234,8 @@ function createHouseholdBrowser(data, normalize, offices) {
           if (value) meta.append(el('dt','',label),el('dd','',value));
         }
         body.replaceChildren(meta);
+        const link = lifeLink?.(r.person, r.key);
+        if (link) body.prepend(link);
         if (r.quote) body.append(el('blockquote','',r.quote));
         const citation = el('p','household-source',[r.source,r.originalId || r.recordId].filter(Boolean).join(' · '));
         const urls = [...new Set([...values(r.url), ...values(r.sourceUrl), ...values(r.link), ...values(r.links)].filter(u => typeof u === 'string' && /^https?:\/\//i.test(u)))];

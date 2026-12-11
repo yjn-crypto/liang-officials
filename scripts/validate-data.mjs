@@ -118,6 +118,52 @@ assert(byOffice('大市令').some(p => p.name === '章华' && p.records.some(r =
 assert(byOffice('尚书令').some(p => p.name === '江总' && p.records.some(r => r.cite === '陈6·13' && r.before && r.after)), '江总本纪任官及前后官缺失');
 assert(careers.resolve('皇弟皇子府长史', []).related.some(id => appointments.units[id].title === '长史'), '长史合检缺失');
 
+const livesDir = new URL('../data/lives/', import.meta.url);
+const loadLives = file => vm.runInContext(fs.readFileSync(new URL(file, livesDir), 'utf8'), context);
+loadLives('index.js');
+const index = context.window.LIFE_INDEX;
+const lives = new Map();
+const lifeCounts = { people: Object.keys(index).length, records: 0, volumeOnly: 0 };
+// Paragraph counts by volume in the two electronic editions used for the concordance.
+const paragraphCounts = {
+  梁: [108,70,61,19,40,22,40,36,29,57,39,40,48,47,16,27,25,36,22,31,88,64,21,18,43,42,35,40,38,31,14,26,57,38,33,28,21,50,38,45,62,17,19,28,34,26,40,84,41,84,92,23,48,125,28,126],
+  陈: [53,15,27,14,48,24,30,52,45,30,28,35,28,30,11,30,29,31,41,22,54,19,21,35,16,48,44,89,32,33,39,29,67,75,37,21]
+};
+const lifeGroups = new Set(['本传所见官历', '任官次序', '可系年的纪传记载', '未能系于确年的记载', '未能系于确年的旁见', '追赠', '府主军号旁证']);
+for (const part of new Set(Object.values(index).map(([part]) => part))) {
+  assert(Number.isInteger(part) && part > 0, '履历分卷编号无效');
+  context.window.LIFE_RECORDS = {};
+  loadLives(`records-${part}.js`);
+  for (const [name, groups] of Object.entries(context.window.LIFE_RECORDS)) {
+    assert(name && index[name]?.[0] === part && !lives.has(name), `履历分卷不符：${name}`);
+    const records = groups.flatMap(([group, entries]) => {
+      assert(lifeGroups.has(group) && entries.length, `履历分组异常：${name} ${group}`);
+      assert(entries.every(r => (r[2] === '府主旁证') === (group === '府主军号旁证') &&
+        ['赠官', '追赠'].includes(r[2]) === (group === '追赠')), `旁证或追赠归组不合：${name}`);
+      return entries;
+    });
+    assert(records.length > 0 && records.length === index[name][1], `履历条数不符：${name}`);
+    for (const row of records) {
+      assert([5, 6].includes(row.length) && row.every(s => typeof s === 'string' && s.trim()), `履历字段不全：${name}`);
+      const ref = row[3];
+      const cite = /^([梁陈])([1-9]\d*)·([1-9]\d*)$/.exec(ref);
+      if (cite) assert(+cite[3] <= paragraphCounts[cite[1]][cite[2] - 1], `履历卷段越界：${name} ${ref}`);
+      else {
+        const vol = /^《陈书》卷([1-9]\d*)$/.exec(ref);
+        assert(vol && +vol[1] <= paragraphCounts.陈.length, `履历出处异常：${name} ${ref}`);
+        lifeCounts.volumeOnly++;
+      }
+    }
+    lifeCounts.records += records.length;
+    lives.set(name, records);
+  }
+}
+assert(lives.size === lifeCounts.people && lives.size === 1413 && lifeCounts.records === 10632 && lifeCounts.volumeOnly === 34, '人物履历总数不合');
+assert(lives.get('江总').some(r => r[3] === '陈27·6' && r[2] === '征授未行' && r[5]?.includes('遂不行')), '江总未行考语缺失');
+assert(lives.get('沈约').some(r => r[3] === '梁2·46' && r[2] === '尚书令（除授）、太子少傅（兼领）'), '沈约连衔性质不合');
+assert(index['陈顼'][2] === '陈宣帝' && lives.get('陈顼').some(r => r[3] === '陈18·22' && r[2] === '府主旁证'), '陈宣帝府主旁证缺失');
+assert(lives.get('王琳（字孝璋）')?.some(r => r[3] === '梁21·42') && lives.get('王琳（梁末将领）')?.some(r => r[3] === '梁6·3'), '王琳同名异人未分目');
+
 const serialized = JSON.stringify(data);
 assert(!serialized.includes('####'), '资料包含损坏占位符 ####');
 assert(!serialized.includes('TODO'), '资料包含未完成 TODO');
@@ -135,6 +181,7 @@ const summary = {
     attributedExcerpts: passages.length
   },
   appointments: bookCounts,
+  lives: lifeCounts,
   tianjianMainGroups,
   datongMainGroups,
   uniqueGeneralNames: { tianjian: tianjianUniqueNames, datong: datongUniqueNames }

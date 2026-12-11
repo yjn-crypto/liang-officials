@@ -85,9 +85,10 @@
     return text.replace(/./gu, ch => characterMap[ch] || ch).toLowerCase();
   }
 
-  const appointments = createAppointmentBrowser(DATA, normalize);
-  const military = createMilitaryBrowser(normalize);
-  const households = createHouseholdBrowser(window.HOUSEHOLD_INDEX, normalize, DATA);
+  const lives = createLifeBrowser(normalize);
+  const appointments = createAppointmentBrowser(DATA, normalize, lives.link);
+  const military = createMilitaryBrowser(normalize, lives.link);
+  const households = createHouseholdBrowser(window.HOUSEHOLD_INDEX, normalize, DATA, lives.link);
 
   function rowById(tableId, rowId) {
     return DATA.tables[tableId]?.rows?.find((row) => String(row.id) === String(rowId));
@@ -243,6 +244,7 @@
   function fuzzyCandidates(query, limit = 8) {
     const key = normalize(query);
     if (!key) return [];
+    const personKey = lives.key(query);
     const records = [...(DATA.searchRecords?.officials || []), ...(DATA.searchRecords?.generals || []), ...appointments.suggestions, ...households.suggestions, ...military.suggestions];
     const scored = [];
     const seen = new Set();
@@ -258,6 +260,13 @@
         scored.push({ term, canonicalName: record.canonicalName, score });
         seen.add(normalized);
       }
+    }
+    for (const record of lives.suggestions) {
+      const value = lives.key(record.term);
+      if (!value.includes(personKey) || seen.has(value)) continue;
+      const score = value === personKey ? 110 : value.startsWith(personKey) ? 100 - value.length : 66;
+      scored.push({...record, score});
+      seen.add(value);
     }
     return scored.sort((a, b) => b.score - a.score || a.term.localeCompare(b.term, 'zh')).slice(0, limit);
   }
@@ -465,6 +474,7 @@
   function renderResult(method) {
     const section = $('#resultSection');
     const house = state.household;
+    const persons = lives.find(state.query);
     const selection = house?.patron
       ? appointments.resolve(house.duty, [])
       : appointments.resolve(state.query, state.matches);
@@ -482,6 +492,10 @@
     details.replaceChildren();
 
     const material = [];
+    if (persons.length) {
+      material.push(lives.render(persons));
+      $('#resultSubtitle').textContent = '《梁書》《陳書》人物任官履歷彙編' + (house?.patron ? ' · 下附分府屬官史料' : '');
+    }
     if (militaryTitle || generalMatch) material.push(military.flow.render(militaryTitle || state.query));
     if (militaryTitle) material.push(military.render(militaryTitle, performSearch));
     if (house) material.push(households.render(house));
@@ -492,7 +506,7 @@
       heading.textContent = '對讀兩書同職記載（含其他府主）';
       broad.append(heading, appointments.render(selection));
       material.push(broad);
-    } else if (inConcordance || (!house && !militaryTitle && !generalMatch)) {
+    } else if (inConcordance || (!persons.length && !house && !militaryTitle && !generalMatch)) {
       material.push(appointments.render(selection));
     }
     const localNotes = window.tongshiNotes(state.query, state.matches, normalize);
@@ -502,7 +516,7 @@
         $('#resultSubtitle').textContent = '《中國行政區劃通史》制度與區劃考釋';
       }
     }
-    if (!state.matches.length && (inConcordance || house || militaryTitle || localNotes.length)) {
+    if (!state.matches.length && (persons.length || inConcordance || house || militaryTitle || localNotes.length)) {
       details.append(...material);
       $('#relatedResults').hidden = true;
       return;
@@ -543,7 +557,7 @@
       );
     }
 
-    if (house?.patron && material[0]) details.prepend(material[0]);
+    if ((persons.length || house?.patron) && material[0]) details.prepend(material[0]);
     const related = $('#relatedResults');
     if (canonical.length > 1) {
       related.hidden = false;
@@ -971,6 +985,7 @@
   function init() {
     renderTable(state.activeTable);
     bindEvents();
+    lives.directory($('#people'), performSearch);
     const overview = $('#military-flows');
     overview.addEventListener('toggle', () => {
       if (overview.open && !overview.querySelector('article')) overview.append(military.flow.render());

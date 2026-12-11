@@ -1,6 +1,6 @@
 // The concordance distinguishes a rank row, its individual offices, and shared
 // staff titles. Only evidence in the selected unit is attributed to that office.
-function createAppointmentBrowser(officials, normalize) {
+function createAppointmentBrowser(officials, normalize, lifeLink) {
   'use strict';
   const { rows, units } = window.APPOINTMENT_INDEX;
   const rowNames = new Map();
@@ -244,6 +244,8 @@ function createAppointmentBrowser(officials, normalize) {
       selected = person.name;
       const heading = el('h4', '', person.name);
       if (person.regime) heading.append(el('small', '', '匯編分朝 · ' + person.regime));
+      const link = lifeLink?.(person.name);
+      if (link) heading.append(link);
       const evidence = el('ol', 'career-evidence-list');
       for (const line of person.evidence) evidence.append(evidenceLine(line.record, multipleOffices ? line.office : ''));
       detail.append(heading, evidence);

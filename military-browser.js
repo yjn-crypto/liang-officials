@@ -1,4 +1,4 @@
-function createMilitaryBrowser(normalize) {
+function createMilitaryBrowser(normalize, lifeLink) {
   const index = window.MILITARY_INDEX;
   const titles = Object.keys(index);
   const byName = new Map(titles.map(title => [normalize(title), title]));
@@ -30,6 +30,8 @@ function createMilitaryBrowser(normalize) {
     const meta = el('div', '', 'career-evidence-meta');
     meta.append(el('strong', row.name), el('span', row.date), el('span', row.action, 'badge'));
     item.append(meta);
+    const link = lifeLink?.(row.name, row.ref);
+    if (link) meta.append(link);
     const seq = el('dl', '', 'career-sequence');
     for (const [label, value] of [['前見軍號', row.before], ['後見軍號', row.after]]) {
       if (value) seq.append(el('dt', label), el('dd', value));
