@@ -495,7 +495,14 @@
     } else if (inConcordance || (!house && !militaryTitle && !generalMatch)) {
       material.push(appointments.render(selection));
     }
-    if (!state.matches.length && (inConcordance || house || militaryTitle)) {
+    const localNotes = window.tongshiNotes(state.query, state.matches, normalize);
+    if (localNotes.length) {
+      material.push(card('地方官制 · 《通史》考釋', rulesContent(localNotes)));
+      if (!canonical.length && !inConcordance && !house && !militaryTitle) {
+        $('#resultSubtitle').textContent = '《中國行政區劃通史》制度與區劃考釋';
+      }
+    }
+    if (!state.matches.length && (inConcordance || house || militaryTitle || localNotes.length)) {
       details.append(...material);
       $('#relatedResults').hidden = true;
       return;
