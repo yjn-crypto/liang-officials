@@ -2117,3 +2117,30 @@ footer a:hover {
 .flow-evidence summary {cursor:pointer}
 .flow-evidence blockquote {margin:.2rem 0 .6rem 1rem}
 .flow-line.hovered {opacity:1;stroke-width:4}
+
+.rank-tools, .rank-tools > div:not([hidden]) {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px;
+}
+.rank-tools { padding: 10px 0; }
+.rank-tools select { font:inherit; padding:4px; color:inherit; background:var(--paper-soft); border:1px solid var(--line-strong); }
+.rank-tools button[aria-pressed=true] { background:var(--cinnabar-dark); color:white; }
+.rank-info { font-size:.88rem; padding:0 0 10px; color:var(--ink-soft); }
+.rank-info output { display:block; color:var(--cinnabar-dark); font-weight:600; }
+.rank-active[data-scheme=tianjian] thead tr:first-child th:nth-child(n+3),
+.rank-active[data-scheme=datong] thead tr:first-child th:nth-child(-n+2),
+.rank-active[data-scheme=tianjian] tr:not(.rank-extra):not(:first-child) > :nth-child(n+5),
+.rank-active[data-scheme=tianjian] tbody tr:not(.rank-extra) > :nth-child(n+5),
+.rank-active[data-scheme=datong] thead tr:nth-child(2) > :nth-child(-n+4),
+.rank-active[data-scheme=datong] tbody tr:not(.rank-extra) > :nth-child(-n+4) { display:none; }
+.rank-active .generals-comparison {min-width:850px!important;table-layout:auto!important}
+.rank-active .generals-comparison tbody tr:not(.rank-extra) td:nth-child(even){width:auto}
+.rank-active .term-list,.rank-active .rank-extra td {line-height:2.3}
+.rank-active .term-list {gap:24px 16px; padding:16px 0}
+.rank-active .term-item,.rank-active .table-term {position:relative;z-index:4;background:var(--paper-soft);display:inline-block}
+.rank-active .rank-extra button {margin:12px 8px}
+.rank-active .table-term.rank-focus {background:#872d21;color:white}
+.rank-lines {position:absolute;top:0;left:0;z-index:2;pointer-events:none;overflow:hidden}
+.rank-lines g path {fill:none;stroke:#962f23;opacity:.24;pointer-events:stroke;cursor:pointer}
+.rank-lines g.filtering path {opacity:.025}
+.rank-lines g path:hover,.rank-lines g path.near,.rank-lines g path.pinned {opacity:1;stroke:#125d59}
+@media print { .rank-tools {display:none} }

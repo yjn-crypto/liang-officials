@@ -785,6 +785,9 @@
     if (tableName === 'chenOfficials') container.replaceChildren(createChenOfficialTable());
     if (tableName === 'liangGenerals') container.replaceChildren(createLiangGeneralsTable());
     if (tableName === 'chenGenerals') container.replaceChildren(createRankTable('chenGenerals'));
+    if (tableName.endsWith('Generals')) {
+      attachRankFlows(container, military.flow.getGraph, performSearch);
+    }
     state.renderedTables.add(tableName);
   }
 

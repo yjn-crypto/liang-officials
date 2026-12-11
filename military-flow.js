@@ -142,14 +142,22 @@ function createMilitaryFlow(loadAll) {
     }
     picker.onchange=display; display();
   }
+  function getGraph() {
+    if (!graph) {
+      graph = loadAll().then(() => militaryTransitions(window.MILITARY_RECORDS)).catch(error => {
+        graph = null;
+        throw error;
+      });
+    }
+    return graph;
+  }
   function render(title='') {
     const panel=el('article','','detail-card career-card flow-panel');
     panel.append(el('h3',title ? title+' · 軍號流向' : '全部將軍號流向'));
     const body=el('div','正在載入軍號流向…');panel.append(body);
     async function show(){
       try {
-        if(!graph) graph=loadAll().then(()=>militaryTransitions(window.MILITARY_RECORDS)).catch(e=>{graph=null;throw e});
-        draw(body,await graph,title);
+        draw(body,await getGraph(),title);
       } catch {
         const retry=el('button','重新載入');retry.onclick=show;
         body.replaceChildren('軍號流向載入失敗。',retry);
@@ -157,5 +165,5 @@ function createMilitaryFlow(loadAll) {
     }
     show();return panel;
   }
-  return {render};
+  return {render, getGraph};
 }
