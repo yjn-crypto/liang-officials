@@ -876,7 +876,7 @@
     updateHighlightTerms();
     renderResult(result.method);
     refreshTableHighlights();
-    switchTable(preferredTable());
+    if (!options.keepTable) switchTable(preferredTable());
     updateUrl(query);
     if (!options.silentScroll) $('#resultSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }

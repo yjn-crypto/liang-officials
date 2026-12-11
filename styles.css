@@ -2126,21 +2126,27 @@ footer a:hover {
 .rank-tools button[aria-pressed=true] { background:var(--cinnabar-dark); color:white; }
 .rank-info { font-size:.88rem; padding:0 0 10px; color:var(--ink-soft); }
 .rank-info output { display:block; color:var(--cinnabar-dark); font-weight:600; }
-.rank-active[data-scheme=tianjian] thead tr:first-child th:nth-child(n+3),
-.rank-active[data-scheme=datong] thead tr:first-child th:nth-child(-n+2),
-.rank-active[data-scheme=tianjian] tr:not(.rank-extra):not(:first-child) > :nth-child(n+5),
-.rank-active[data-scheme=tianjian] tbody tr:not(.rank-extra) > :nth-child(n+5),
-.rank-active[data-scheme=datong] thead tr:nth-child(2) > :nth-child(-n+4),
-.rank-active[data-scheme=datong] tbody tr:not(.rank-extra) > :nth-child(-n+4) { display:none; }
-.rank-active .generals-comparison {min-width:850px!important;table-layout:auto!important}
-.rank-active .generals-comparison tbody tr:not(.rank-extra) td:nth-child(even){width:auto}
-.rank-active .term-list,.rank-active .rank-extra td {line-height:2.3}
-.rank-active .term-list {gap:24px 16px; padding:16px 0}
-.rank-active .term-item,.rank-active .table-term {position:relative;z-index:4;background:var(--paper-soft);display:inline-block}
-.rank-active .rank-extra button {margin:12px 8px}
-.rank-active .table-term.rank-focus {background:#872d21;color:white}
+
+.rank-active table[hidden] { display:none!important }
+.table-wrap.rank-active table.rank-grid { min-width:100%!important; width:100%; table-layout:auto!important }
+.rank-active .rank-grid tbody tr > :is(th,td) {
+  padding:0 6px!important; vertical-align:middle; font:12px/1.2 var(--font-sans)!important; white-space:nowrap;
+}
+.rank-active .rank-grid tbody tr > th { width:1%; min-width:78px; font-weight:600!important }
+.rank-strip { display:flex; align-items:center; justify-content:space-evenly; gap:5px; height:39px; white-space:nowrap }
+.rank-active .rank-strip :is(button,select) {
+  position:relative; z-index:4; flex:none; background:var(--paper-soft); color:var(--ink);
+  border:1px solid transparent; border-radius:4px; padding:1px 3px; font:12px/16px var(--font-sans)!important;
+  white-space:nowrap; text-decoration:none; cursor:pointer;
+}
+.rank-active .rank-strip .rank-inferred { border:1px dashed #ad7255; color:#812f21; background:#fff6e8 }
+.rank-active .rank-strip .rank-foreign { color:#164f7b }
+.rank-active .rank-strip select { width:72px; color:var(--ink-soft); border-color:var(--line) }
+.rank-active .rank-strip button:is(:hover,:focus-visible,.rank-focus) {background:#872d21;color:white}
 .rank-lines {position:absolute;top:0;left:0;z-index:2;pointer-events:none;overflow:hidden}
 .rank-lines g path {fill:none;stroke:#962f23;opacity:.24;pointer-events:stroke;cursor:pointer}
 .rank-lines g.filtering path {opacity:.025}
 .rank-lines g path:hover,.rank-lines g path.near,.rank-lines g path.pinned {opacity:1;stroke:#125d59}
 @media print { .rank-tools {display:none} }
+.rank-strip.dense { gap:2px }
+.rank-active .rank-strip.dense button { font-size:10px!important; padding-inline:1px }
