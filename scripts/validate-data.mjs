@@ -164,6 +164,12 @@ assert(lives.get('沈约').some(r => r[3] === '梁2·46' && r[2] === '尚书令�
 assert(index['陈顼'][2] === '陈宣帝' && lives.get('陈顼').some(r => r[3] === '陈18·22' && r[2] === '府主旁证'), '陈宣帝府主旁证缺失');
 assert(lives.get('王琳（字孝璋）')?.some(r => r[3] === '梁21·42') && lives.get('王琳（梁末将领）')?.some(r => r[3] === '梁6·3'), '王琳同名异人未分目');
 
+vm.runInContext(fs.readFileSync(new URL('../lives.js', import.meta.url), 'utf8'), context);
+const browser = context.createLifeBrowser(text => text);
+assert(browser.find('梁元帝')[0] === '萧绎' && browser.find('王琳').length === 2, '帝号或同名分目检索异常');
+const officePeople = new Set(Object.values(evidence).flat().map(person => person.name));
+for (const name of officePeople) assert(browser.find(name).length, '官职人物未关联履历：' + name);
+
 const serialized = JSON.stringify(data);
 assert(!serialized.includes('####'), '资料包含损坏占位符 ####');
 assert(!serialized.includes('TODO'), '资料包含未完成 TODO');

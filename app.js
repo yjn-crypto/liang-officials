@@ -493,7 +493,7 @@
 
     const material = [];
     if (persons.length) {
-      material.push(lives.render(persons));
+      material.push(lives.render(persons, updateUrl));
       $('#resultSubtitle').textContent = '《梁書》《陳書》人物任官履歷彙編' + (house?.patron ? ' · 下附分府屬官史料' : '');
     }
     if (militaryTitle || generalMatch) material.push(military.flow.render(militaryTitle || state.query));
@@ -855,6 +855,8 @@
     const url = new URL(window.location.href);
     if (query) url.searchParams.set('q', query); else url.searchParams.delete('q');
     if (state.rowId && state.household) url.searchParams.set('row',state.rowId); else url.searchParams.delete('row');
+    if (query && (url.hash === '#people' || lives.find(query).length)) url.hash = 'resultSection';
+    if (!query && url.hash === '#resultSection') url.hash = '';
     if (url.protocol !== 'file:') history.replaceState({ q: query }, '', url);
   }
 

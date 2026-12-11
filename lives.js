@@ -150,7 +150,7 @@ function createLifeBrowser(normalize) {
     input.oninput = book.onchange = section.onchange = update;
     update();
   }
-  function render(matches) {
+  function render(matches, onSelect) {
     const panel = el('article','','detail-card career-card life-card');
     const header = el('header');
     const title = el('h3');
@@ -161,7 +161,10 @@ function createLifeBrowser(normalize) {
     if (matches.length > 1) {
       const select = el('select');
       for (const name of matches) select.append(new Option(label(name)+'（'+index[name][1]+' 條）',name));
-      select.onchange = () => show(select.value);
+      select.onchange = () => {
+        onSelect?.(select.value);
+        show(select.value);
+      };
       panel.append(field('分目查閱 · '+matches.length+' 個條目',select));
     }
     panel.append(body);
@@ -205,7 +208,7 @@ function createLifeBrowser(normalize) {
       full.target = '_blank';
       full.rel = 'noopener noreferrer';
       bar.append(full,button('關閉',() => dialog.close()));
-      dialog.append(bar,render(name ? [name] : found));
+      dialog.append(bar,render(name ? [name] : found, selected => { full.href = uri(selected); }));
       document.body.append(dialog);
       dialog.onclose = () => dialog.remove();
       dialog.showModal();
